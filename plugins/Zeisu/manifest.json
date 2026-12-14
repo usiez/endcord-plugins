@@ -1,12 +1,11 @@
-
 {
-  "name": "ZeisuHotTyping",
-  "description": "sút bọn đú gõ Discord by Zeisu",
-  "authors": [
-    {
-      "name": "zeisu"
-    }
-  ],
-  "main": "index.js",
-  "hash": "e3dc636c4c3f3535"
+"name": "ZeisuHotTyping",
+"description": "sút bọn đú gõ Discord by Zeisu",
+"authors": [
+{
+"name": "zeisu"
+}
+],
+"main": "index.js",
+"hash": "e3dc636c4c3f3535"
 }
