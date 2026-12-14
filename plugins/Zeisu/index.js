@@ -1,167 +1,121 @@
 
-(() => {
-    const { patcher, metro, plugin, storage } = vendetta;
-    const React = metro.common.React;
-    const RN = metro.common.ReactNative;
+import { storage } from "@vendetta/plugin";
+import Settings from "./setting";
 
-    const defaults = {
-        enabled: true,
-        autoHash: true,
-        autoMentions: true,
-        randomEmotes: true,
-        emoteChance: 30
-    };
+const { patcher, metro } = vendetta;
 
-    const saved = plugin.storage;
+const MessageActions = metro.findByProps("sendMessage");
 
-    for (const [key, value] of Object.entries(defaults)) {
-        if (saved[key] === undefined) saved[key] = value;
+const EMOTES = [
+    "🤪",
+    "=))=))=))",
+    "😝",
+    "🤪🫵",
+    "🤣🤣",
+    "=)))))=))))=))))=))))",
+    "😂👈",
+    ":))",
+    "=)))=)))=)))",
+    "=)))",
+    "🤣👌",
+    "=))=))"
+];
+
+storage.enabled ??= true;
+storage.autoHash ??= true;
+storage.autoMentions ??= true;
+storage.randomEmotes ??= true;
+storage.emoteChance ??= 30;
+storage.targetUserIds ??= [];
+
+let unpatch = null;
+
+function getRandomEmote() {
+    if (!storage.randomEmotes) return "";
+
+    const chance = Math.max(
+        0,
+        Math.min(100, Number(storage.emoteChance) || 0)
+    );
+
+    if (Math.random() * 100 >= chance) return "";
+
+    return EMOTES[Math.floor(Math.random() * EMOTES.length)];
+}
+
+function handleSendMessage(args) {
+    if (!storage.enabled) return;
+
+    const message = args?.[1];
+
+    if (!message || typeof message.content !== "string") return;
+
+    let content = message.content;
+
+    // Auto Mentions
+    if (storage.autoMentions) {
+        const mentions = [...content.matchAll(/<@!?(\d+)>/g)];
+
+        if (mentions.length > 0) {
+            storage.targetUserIds = [
+                ...new Set(mentions.map(match => match[1]))
+            ];
+
+            content = content
+                .replace(/<@!?\d+>/g, "")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        const ids = storage.targetUserIds || [];
+
+        if (ids.length > 0) {
+            const targets = ids
+                .map(id => `<@${id}>`)
+                .join(" ");
+
+            content = `${content} ${targets}`.trim();
+        }
     }
 
-    const EMOTES = [
-        "🤪",
-        "=))=))=))",
-        "😝",
-        "🤪🫵",
-        "🤣🤣",
-        "=)))))=))))=))))=))))",
-        "😂👈",
-        ":))",
-        "=)))=)))=)))",
-        "=)))",
-        "🤣👌",
-        "=))=))"
-    ];
-
-    let targetUserIds = [];
-    let unpatch = null;
-
-    function Settings() {
-        const s = storage.useProxy(saved);
-
-        const row = (label, key) =>
-            React.createElement(
-                RN.View,
-                {
-                    style: {
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        paddingVertical: 14,
-                        paddingHorizontal: 16
-                    }
-                },
-                React.createElement(
-                    RN.Text,
-                    { style: { color: "white", fontSize: 16 } },
-                    label
-                ),
-                React.createElement(RN.Switch, {
-                    value: !!s[key],
-                    onValueChange: value => {
-                        s[key] = value;
-                    }
-                })
-            );
-
-        return React.createElement(
-            RN.ScrollView,
-            { style: { paddingVertical: 8 } },
-            row("Enable Zeisu", "enabled"),
-            row("Auto Hash", "autoHash"),
-            row("Auto Mentions", "autoMentions"),
-            row("Random Emotes", "randomEmotes"),
-            React.createElement(
-                RN.View,
-                { style: { padding: 16 } },
-                React.createElement(
-                    RN.Text,
-                    { style: { color: "white", fontSize: 16, marginBottom: 10 } },
-                    "Emote Chance: " + s.emoteChance + "%"
-                ),
-                React.createElement(RN.Slider, {
-                    minimumValue: 0,
-                    maximumValue: 100,
-                    step: 5,
-                    value: s.emoteChance,
-                    onValueChange: value => {
-                        s.emoteChance = value;
-                    }
-                })
-            )
-        );
+    // Auto Hash
+    if (storage.autoHash) {
+        content = content.replace(/^#+\s*/, "").trim();
+        content = `# ${content}`;
     }
 
-    function onLoad() {
-        const MessageActions = metro.findByProps("sendMessage");
-        if (!MessageActions?.sendMessage) return;
+    // Random Emotes
+    const emote = getRandomEmote();
+
+    if (emote) {
+        content = `${content} ${emote}`.trim();
+    }
+
+    message.content = content;
+}
+
+export default {
+    onLoad() {
+        if (!MessageActions?.sendMessage) {
+            console.error("[ZeisuHotTyping] sendMessage not found");
+            return;
+        }
+
+        if (unpatch) unpatch();
 
         unpatch = patcher.before(
             "sendMessage",
             MessageActions,
-            args => {
-                const message = args?.[1];
-                if (!message?.content || !saved.enabled) return;
-
-                let content = message.content;
-
-                // AUTO MENTIONS
-                if (saved.autoMentions) {
-                    const mentions = [...content.matchAll(/<@!?(\d+)>/g)];
-
-                    if (mentions.length) {
-                        targetUserIds = [
-                            ...new Set(mentions.map(match => match[1]))
-                        ];
-
-                        content = content
-                            .replace(/<@!?\d+>/g, "")
-                            .replace(/\s+/g, " ")
-                            .trim();
-                    }
-
-                    if (targetUserIds.length) {
-                        const targets = targetUserIds
-                            .map(id => `<@${id}>`)
-                            .join(" ");
-
-                        content = `${content} ${targets}`.trim();
-                    }
-                }
-
-                // AUTO HASH
-                if (saved.autoHash) {
-                    content = content.replace(/^#\s*/g, "").trim();
-                    content = "# " + content;
-                }
-
-                // RANDOM EMOTES
-                if (
-                    saved.randomEmotes &&
-                    Math.random() * 100 < saved.emoteChance
-                ) {
-                    const emote = EMOTES[
-                        Math.floor(Math.random() * EMOTES.length)
-                    ];
-
-                    content += " " + emote;
-                }
-
-                message.content = content;
-            }
+            handleSendMessage
         );
-    }
+    },
 
-    function onUnload() {
-        if (unpatch) {
+    onUnload() {
+        if (typeof unpatch === "function") {
             unpatch();
             unpatch = null;
         }
-    }
+    },
 
-    return {
-        onLoad,
-        onUnload,
-        settings: React.createElement(Settings)
-    };
-})();
+    settings: Settings
+};
