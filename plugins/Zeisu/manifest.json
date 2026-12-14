@@ -1,11 +1,14 @@
+
 {
-"name": "zeisu-encord-plugins",
-"description": "sút bọn đú gõ Discord by Zeisu",
-"authors": [
-{
-"name": "zeisu"
-}
-],
-"main": "index.js",
-"hash": "zeisu-settings-v1"
+    "name": "ZeisuHotTyping",
+    "description": "Auto Hash, Auto Mentions and Random Emotes by Zeisu",
+    "authors": [
+        {
+            "name": "zeisu"
+        }
+    ],
+    "main": "src/index.js",
+    "vendetta": {
+        "icon": "ChatCheckIcon"
+    }
 }
