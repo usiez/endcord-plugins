@@ -1,15 +1,12 @@
 
 {
-  "name": "Zeisu",
-  "description": "HotTypingZeisu - Auto Hash, Auto Mentions and Random Emotes",
+  "name": "ZeisuHotTyping",
+  "description": "sút bọn đú gõ Discord by Zeisu",
   "authors": [
     {
-      "name": "Zeisu",
-      "id": "0"
+      "name": "zeisu"
     }
   ],
   "main": "index.js",
-  "vendetta": {
-    "icon": "ic_message"
-  }
+  "hash": "e3dc636c4c3f3535"
 }
