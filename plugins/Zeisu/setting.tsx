@@ -6,21 +6,19 @@ import { showToast } from "@vendetta/ui/toasts";
 import { useProxy } from "@vendetta/storage";
 import { getAssetIDByName } from "@vendetta/ui/assets";
 
-const {
-    ScrollView
-} = findByProps("ScrollView");
+const { ScrollView } = findByProps("ScrollView");
 
 const {
     TableRowGroup,
-    TableSwitchRow,
     TableRow,
+    TableSwitchRow,
     Stack,
     TextInput
 } = findByProps(
     "TableSwitchRow",
     "TableRowGroup",
-    "TableRow",
     "Stack",
+    "TableRow",
     "TextInput"
 );
 
@@ -34,9 +32,16 @@ storage.targetUserIds ??= [];
 export default function Settings() {
     useProxy(storage);
 
-    const [, forceUpdate] = React.useReducer(x => x + 1, 0);
+    const [, forceUpdate] = React.useReducer(
+        (value: number) => value + 1,
+        0
+    );
 
-    const updateSetting = (key: string, value: any) => {
+    const [chanceInput, setChanceInput] = React.useState(
+        String(storage.emoteChance)
+    );
+
+    function saveSetting(key: string, value: any) {
         storage[key] = value;
         forceUpdate();
 
@@ -44,7 +49,24 @@ export default function Settings() {
             "Settings saved",
             getAssetIDByName("Check")
         );
-    };
+    }
+
+    function saveChance() {
+        const parsed = Number(chanceInput);
+
+        if (chanceInput.trim() === "" || Number.isNaN(parsed)) {
+            showToast(
+                "Please enter a number from 0 to 100",
+                getAssetIDByName("Warning")
+            );
+            return;
+        }
+
+        const chance = Math.max(0, Math.min(100, parsed));
+
+        setChanceInput(String(chance));
+        saveSetting("emoteChance", chance);
+    }
 
     return (
         <ScrollView
@@ -55,10 +77,10 @@ export default function Settings() {
                 <TableRowGroup title="ZeisuHotTyping">
                     <TableSwitchRow
                         label="Enable Zeisu"
-                        subLabel="Enable or disable the entire plugin"
+                        subLabel="Enable or disable the plugin"
                         value={storage.enabled}
                         onValueChange={(value: boolean) =>
-                            updateSetting("enabled", value)
+                            saveSetting("enabled", value)
                         }
                     />
 
@@ -67,25 +89,25 @@ export default function Settings() {
                         subLabel="Automatically add # before messages"
                         value={storage.autoHash}
                         onValueChange={(value: boolean) =>
-                            updateSetting("autoHash", value)
+                            saveSetting("autoHash", value)
                         }
                     />
 
                     <TableSwitchRow
                         label="Auto Mentions"
-                        subLabel="Remember mentioned users and append them to later messages"
+                        subLabel="Remember manually mentioned users and append them to later messages"
                         value={storage.autoMentions}
                         onValueChange={(value: boolean) =>
-                            updateSetting("autoMentions", value)
+                            saveSetting("autoMentions", value)
                         }
                     />
 
                     <TableSwitchRow
                         label="Random Emotes"
-                        subLabel="Randomly add an emote to your messages"
+                        subLabel="Add a random emote to messages"
                         value={storage.randomEmotes}
                         onValueChange={(value: boolean) =>
-                            updateSetting("randomEmotes", value)
+                            saveSetting("randomEmotes", value)
                         }
                     />
                 </TableRowGroup>
@@ -93,35 +115,44 @@ export default function Settings() {
                 <TableRowGroup title="Emote Settings">
                     <TableRow
                         label="Emote Chance"
-                        subLabel={`Current chance: ${storage.emoteChance}%`}
+                        subLabel={`Probability: ${storage.emoteChance}%`}
                     >
                         <TextInput
-                            value={String(storage.emoteChance)}
+                            value={chanceInput}
                             placeholder="30"
                             keyboardType="numeric"
-                            onChangeText={(value: string) => {
-                                const number = Number(value);
-
-                                if (value === "") {
-                                    updateSetting("emoteChance", 0);
-                                    return;
-                                }
-
-                                if (!Number.isNaN(number)) {
-                                    updateSetting(
-                                        "emoteChance",
-                                        Math.max(0, Math.min(100, number))
-                                    );
-                                }
-                            }}
+                            onChangeText={(value: string) =>
+                                setChanceInput(value)
+                            }
+                            onSubmitEditing={saveChance}
                         />
                     </TableRow>
+
+                    <TableRow
+                        label="Save Emote Chance"
+                        subLabel="Apply the probability entered above"
+                        onPress={saveChance}
+                    />
                 </TableRowGroup>
 
-                <TableRowGroup title="Information">
+                <TableRowGroup title="Mention Information">
                     <TableRow
-                        label="Saved Mention Targets"
+                        label="Saved Users"
                         subLabel={`${(storage.targetUserIds || []).length} user(s) remembered`}
+                    />
+
+                    <TableRow
+                        label="Clear Saved Users"
+                        subLabel="Remove all remembered mention targets"
+                        onPress={() => {
+                            storage.targetUserIds = [];
+                            forceUpdate();
+
+                            showToast(
+                                "Saved users cleared",
+                                getAssetIDByName("Check")
+                            );
+                        }}
                     />
                 </TableRowGroup>
             </Stack>
